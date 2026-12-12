@@ -1,3 +1,7 @@
+![Surfing Poverty](assets/banner.svg)
+
+**▶ [Play free](https://games.sensicode99.com/surfing-poverty/)** · 📱 Mobile ready · [MIT License](LICENSE) · [All SensiCode99 games](https://games.sensicode99.com)
+
 # 🏄 Surfing Poverty
 
 An original 3D buddy-surf game set at **Poverty Beach in Cape May, New Jersey** — a real stretch of sand at the north end of town where no lifeguard ever sits. So you don't surf it alone.

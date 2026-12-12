@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Surfing Poverty">
+<defs><linearGradient id="banner-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#151b2c"/><stop offset="1" stop-color="#0b0f17"/></linearGradient><linearGradient id="banner-fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#0b0f17" stop-opacity="0"/></linearGradient></defs>
+<rect width="1280" height="400" fill="url(#banner-bg)"/>
+<svg x="672" y="0" width="608" height="400" viewBox="0 0 340 230" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".55" stop-color="#ffb45e"/><stop offset="1" stop-color="#ff7b54"/></linearGradient>
+<radialGradient id="sp-light" cx=".5" cy=".45" r=".55"><stop offset="0" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffd98a"/><stop offset="1" stop-color="#ff9a56"/></radialGradient>
+<linearGradient id="sp-wave" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#4fe3d0"/><stop offset=".45" stop-color="#0da3b8"/><stop offset="1" stop-color="#065a7d"/></linearGradient>
+<linearGradient id="sp-inner" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12b8a6"/><stop offset=".55" stop-color="#077a94"/><stop offset="1" stop-color="#043e63"/></linearGradient>
+<linearGradient id="sp-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17b8c4"/><stop offset="1" stop-color="#043e63"/></linearGradient>
+</defs>
+<rect width="340" height="230" fill="url(#sp-sky)"/>
+<!-- the golden opening at the end of the barrel -->
+<ellipse cx="238" cy="102" rx="92" ry="88" fill="url(#sp-light)"/>
+<circle cx="262" cy="72" r="24" fill="#fff3b0"/>
+<!-- distant empty lifeguard stand through the opening -->
+<g stroke="#7a3b2e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M292 128l6-34M322 128l-6-34M296 112h22M294 128h28" fill="none"/>
+<path d="M290 96h34l-4-16h-26z" fill="#e8f2f0"/>
+<path d="M286 82l21-11 21 11z" fill="#d94f3d"/>
+<path d="M300 96v-12h13v12" fill="#33586b"/>
+</g>
+<path d="M196 132q72-12 144 0v14H196z" fill="#f2c98a"/>
+<!-- barrel walls: concentric glass -->
+<g stroke="#04304a" stroke-width="4.5" stroke-linejoin="round">
+<path d="M340 0H150Q58 2 22 58 0 94 6 146q4 44 40 70l-46 14V0z" fill="url(#sp-wave)"/>
+<path d="M296 6Q176-8 104 30 42 62 40 128q0 58 52 88l-34 12Q8 196 6 130 4 52 78 16 160-16 296 6Z" fill="url(#sp-inner)"/>
+<path d="M252 18Q158 6 104 44 62 74 66 126q4 48 48 72l-24 12Q40 180 40 124 40 54 116 24q64-24 136-6Z" fill="#0a8fa8"/>
+<path d="M214 34Q146 28 108 60 80 86 86 124q6 38 42 56l-18 12Q66 168 66 122 66 66 128 40q42-16 86-6Z" fill="#12b8a6"/>
+</g>
+<!-- light refracting through the glass -->
+<g fill="none" stroke-linecap="round">
+<path d="M52 66Q96 22 176 12" stroke="#a8fff0" stroke-width="7" opacity=".8"/>
+<path d="M74 92Q104 52 170 38" stroke="#ffe9a3" stroke-width="6" opacity=".85"/>
+<path d="M96 118Q116 82 168 62" stroke="#a8fff0" stroke-width="5" opacity=".8"/>
+<path d="M30 150q10 36 44 56" stroke="#35d8c8" stroke-width="6" opacity=".7"/>
+<path d="M120 24q-14 22-16 44M168 14q-10 18-10 36M84 42q-16 18-20 40" stroke="#065a7d" stroke-width="4" opacity=".55"/>
+</g>
+<!-- curling lip and foam -->
+<g fill="#f4fffc" stroke="#04304a" stroke-width="4" stroke-linejoin="round">
+<path d="M196 4q44 0 66 18 18 15 12 36-14 2-20-10-4 16-20 16-13 0-16-14-10 10-22 4-10-6-6-18-14 4-20-6-5-12 6-18Q158 2 196 4Z"/>
+<path d="M262 44q20 10 20 34-12 4-18-6-2 14-16 14-10-2-8-16 2-18 22-26Z"/>
+</g>
+<g fill="#ffffff"><circle cx="292" cy="92" r="5"/><circle cx="278" cy="112" r="4"/><circle cx="306" cy="70" r="4"/><circle cx="262" cy="96" r="3.4"/><circle cx="318" cy="104" r="3.6"/></g>
+<!-- sea floor of the tube -->
+<path d="M0 230v-34q70-24 150-18 96 7 190-6v58z" fill="url(#sp-sea)"/>
+<path d="M0 198q70-24 150-18 96 7 190-6v10q-94 12-190 6-80-6-150 16z" fill="#4fe3d0" opacity=".85"/>
+<g fill="none" stroke="#a8fff0" stroke-width="3.5" stroke-linecap="round" opacity=".8">
+<path d="M18 220q26-8 52 0M238 214q30-8 58 0M140 224q24-6 46 0"/>
+</g>
+<ellipse cx="190" cy="196" rx="104" ry="15" fill="#ffd98a" opacity=".45"/>
+<!-- spray fans -->
+<g fill="#ffffff">
+<path d="M92 196q-34-6-52-30 20 2 30-6-4 12 2 18-2-16 8-26 4 16 14 22 2-12 12-18 0 20 12 30z" opacity=".95"/>
+<circle cx="36" cy="150" r="4.5"/><circle cx="58" cy="138" r="3.6"/><circle cx="84" cy="146" r="3"/>
+<path d="M262 200q30-2 48-20-18 0-26-8 2 10-4 16 0-14-10-22-2 16-12 22z" opacity=".9"/>
+</g>
+<!-- Pete: serene, long hair, shaka -->
+<g stroke="#2a1a12" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+<path d="M226 202q34 10 78 2 10-2 8-8-38-8-80-2-12 2-6 8Z" fill="#2e9e7a"/>
+<path d="M238 199q30 6 62 0" fill="none" stroke="#ffe9a3" stroke-width="3.5"/>
+<path d="M262 162l-8 32M282 162l10 30" fill="none" stroke="#c98a5e" stroke-width="10"/>
+<path d="M252 196h14M288 194h14" fill="none" stroke-width="5"/>
+<path d="M250 140h38l4 26-18 4-4-14-6 14-18-4z" fill="#e8a13d"/>
+<path d="M252 142q-4-30 8-44h22q12 14 8 44z" fill="#c98a5e"/>
+<!-- hair down his back, past the waist -->
+<path d="M252 92q-10 44-2 82 8 6 14-2-4-40 0-76zM288 92q12 42 6 80-8 8-15 0 6-38 2-76z" fill="#5a3820"/>
+<path d="M256 108q-14 14-26 12M286 106q18-6 24-24" fill="none" stroke="#c98a5e" stroke-width="10"/>
+<!-- shaka hand -->
+<circle cx="314" cy="76" r="8" fill="#c98a5e"/>
+<path d="M310 70l-8-10M318 69l4-13" fill="none" stroke="#c98a5e" stroke-width="6"/>
+<circle cx="271" cy="86" r="17" fill="#d99a68"/>
+<path d="M254 84q0-22 17-22t17 22q-8-10-17-10t-17 10Z" fill="#5a3820"/>
+<path d="M253 76q18-8 36 0l1 8q-19-7-38 0z" fill="#d94f3d"/>
+<path d="M258 94q2 18 13 20 12-2 14-20-6 6-14 6t-13-6Z" fill="#5a3820"/>
+<path d="M261 88q4 3 8 0M276 88q4 3 8 0" fill="none" stroke-width="3"/>
+<path d="M266 99q6 4 11 0" fill="none" stroke="#fff" stroke-width="3"/>
+</g>
+<!-- hero surfer, deep in the tube -->
+<g stroke="#1d1430" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M74 206q44 12 100 4 14-2 10-10-48-10-102-2-14 2-8 8Z" fill="#ffcf3f"/>
+<path d="M90 203q40 7 82 1" fill="none" stroke="#d94f3d" stroke-width="5"/>
+<!-- crouched legs -->
+<path d="M132 158q-22 8-24 26l6 16M152 160q16 10 12 26l-2 14" fill="none" stroke="#a86a42" stroke-width="12"/>
+<path d="M104 202h18M154 202h18" fill="none" stroke-width="5.5"/>
+<path d="M116 136h46l6 28-22 6-8-16-8 16-20-6z" fill="#243b78"/>
+<path d="M118 138q-6-34 10-50l30-4q14 16 10 54z" fill="#d94f3d"/>
+<path d="M120 112q24 8 48 0l2 12q-26 8-52 0z" fill="#ffe9a3" stroke="none"/>
+<!-- arms: one trailing in the face, one reaching out -->
+<path d="M124 100q-28 2-42 24" fill="none" stroke="#a86a42" stroke-width="11"/>
+<path d="M162 98q26-10 40 4" fill="none" stroke="#a86a42" stroke-width="11"/>
+<circle cx="80" cy="128" r="7" fill="#a86a42"/><circle cx="206" cy="104" r="7" fill="#a86a42"/>
+<circle cx="144" cy="72" r="19" fill="#bd7c4e"/>
+<path d="M125 70q-2-24 19-25 20 0 19 22-10-11-20-10-11 1-18 13Z" fill="#241610"/>
+<path d="M126 58q-14-4-22 6 10 6 20 2z" fill="#241610"/>
+<circle cx="140" cy="74" r="3.2" fill="#1d1430" stroke="none"/><circle cx="156" cy="73" r="3.2" fill="#1d1430" stroke="none"/>
+<path d="M133 65q7-4 13-1M150 63q7-3 12 1" fill="none" stroke-width="3.2"/>
+<path d="M139 84q8 8 19 2-2 9-11 9t-8-11Z" fill="#fff"/>
+<ellipse cx="130" cy="83" rx="6" ry="4" fill="#e88a6a" stroke="none" opacity=".8"/>
+</g>
+<g fill="#ffffff"><circle cx="70" cy="120" r="4"/><circle cx="56" cy="136" r="3.2"/><circle cx="218" cy="92" r="3.4"/><circle cx="196" cy="176" r="3.6"/><circle cx="322" cy="150" r="3.4"/></g>
+</svg>
+<rect x="620" width="150" height="400" fill="url(#banner-fade)"/>
+<rect x="64" y="58" width="46" height="6" rx="3" fill="#ffd166"/>
+<text x="64" y="96" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" letter-spacing="5" fill="#ffd166">SENSICODE99 GAMES</text>
+<text x="64" y="172" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" fill="#f4f6fb" letter-spacing="-1">Surfing</text><text x="64" y="246" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" fill="#f4f6fb" letter-spacing="-1">Poverty</text>
+<text x="64" y="322" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" fill="#9fb0c7">Poverty Beach, Cape May · you and Pete</text>
+<text x="64" y="362" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="1.5" fill="#5f7089">FREE IN YOUR BROWSER · MOBILE READY · OPEN SOURCE</text>
+</svg>
