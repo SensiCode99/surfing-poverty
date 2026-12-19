@@ -2555,8 +2555,10 @@ function advanceAction() {
     if (meetStep === 0) { meetStep = 1; peteSays(pickLine('buddy'), 4.5); }
     else if (meetStep === 1) { meetStep = 2; peteSays(pickLine('paddle'), 3.5); }
     else startPaddleOut();
+  } else if (phase === 'paddleout') {
+    phaseT = PADDLEOUT_SECS; // enough talk — the next frame lands you in the lineup
   } else if (phase === 'paddle') {
-    waveZ += 1.6; // paddle hard — meet the wave sooner
+    waveZ += isFirstWave() ? 2.4 : 1.6; // paddle hard — meet the wave sooner
   }
 }
 
@@ -2577,6 +2579,9 @@ function skipIntro() {
   showPrompt(IS_TOUCH ? 'TAP — paddle hard!' : 'SPACE — paddle hard!');
   if (IS_TOUCH) $('btnTap').style.display = 'flex';
 }
+/* The first wave of the day rolls in quicker than the rest — a new
+   player should be standing on a board inside the first half-minute. */
+function isFirstWave() { return setNum === 1 && waveInSet === 1; }
 let skipShown = false;
 function syncSkipBtn() {
   const want = phase === 'meet' || phase === 'paddleout';
@@ -2669,8 +2674,9 @@ function updateMeet(dt, t) {
   camPos.lerp(V3.set(1.6 + Math.sin(t * 0.1) * 1.7, 2.7 + Math.sin(t * 0.07) * 0.3, 67.5), 1 - Math.exp(-dt * 2));
   camLook.lerp(V3.set(2.2, 1.9, 59), 1 - Math.exp(-dt * 3));
 }
+const PADDLEOUT_SECS = 3.4; // remaster: was 4.6 — out the back and into the lineup quicker
 function updatePaddleOut(dt, t) {
-  const u = clamp(phaseT / 4.6, 0, 1);
+  const u = clamp(phaseT / PADDLEOUT_SECS, 0, 1);
   const e = u * u * (3 - 2 * u);
   you.position.set(lerp(0, playerX, e), lerp(0.18, -0.05, e), lerp(60, -8, e));
   pete.position.set(lerp(3.6, playerX + 4.5, e), lerp(0.18, -0.05, e), lerp(58.6, -9.5, e));
@@ -2700,7 +2706,7 @@ function updatePaddleOut(dt, t) {
   }
 }
 function updatePaddle(dt, t) {
-  waveZ += dt * 3.4;
+  waveZ += dt * (isFirstWave() ? 5.4 : 3.4); // the day's first wave doesn't keep you waiting
   playerX = lerp(playerX, clamp(playerX, -26, 26), dt * 0.4);
   const drift = clamp((waveZ + 34) / 14, 0, 1) * 5; // ease toward the approaching face
   you.position.set(playerX, -0.05 + Math.sin(t * 1.3) * 0.09, -8 - drift);
