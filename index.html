@@ -81,6 +81,9 @@
   #btnDown { right:16px; bottom:238px; width:62px; height:62px; font-size:21px; }
   #btnTap { left:50%; bottom:64px; transform:translateX(-50%); width:104px; height:104px; font-size:19px;
     letter-spacing:1px; border-color:#ffd56d; color:#ffe9a3; }
+  #btnSkip { position:absolute; right:14px; bottom:64px; z-index:7; display:none; align-items:center; justify-content:center;
+    padding:13px 20px; border-radius:26px; border:2px solid #ffd56d; background:rgba(10,32,44,.72);
+    color:#ffe9a3; font-size:15px; font-weight:900; letter-spacing:1px; cursor:pointer; pointer-events:auto; }
   /* ---------- overlays ---------- */
   #overlay, #endOverlay { position:absolute; inset:0; z-index:10; display:flex; flex-direction:column;
     align-items:center; justify-content:center; text-align:center; padding:18px;
@@ -142,6 +145,7 @@
 <button id="btnUp" class="tbtn">▲</button>
 <button id="btnDown" class="tbtn">▼</button>
 <button id="btnTap" class="tbtn">TAP</button>
+<button id="btnSkip">&#9193; SKIP TO THE SURF</button>
 
 <div id="overlay">
   <h1>SURFING <span class="alt">POVERTY</span></h1>
@@ -151,6 +155,7 @@
     <div class="ctl"><b>🌀 The Tube</b><br>Some waves pitch a barrel. Be in the pocket<br>when the lip throws and you're inside —<br>hold the line for big bonus points</div>
     <div class="ctl"><b>📱 Mobile</b><br>◀ ▶ carve · ▲ ▼ trim<br>Big TAP button — talk to Pete,<br>paddle hard in the lineup</div>
     <div class="ctl"><b>🤝 The Buddy System</b><br>Wipe out and Pete paddles over and<br>pulls you back onto your board.<br>Three wipeouts ends the day.</div>
+    <div class="ctl"><b>⏩ In a Hurry?</b><br>Hit SKIP TO THE SURF during the intro<br>and you're in the lineup — first wave<br>already rolling in. Pete understands.</div>
   </div>
   <button id="startBtn">▶ MEET PETE</button>
   <button id="musicBtnStart">🎵 MUSIC: ON</button>
@@ -704,6 +709,7 @@ function bindHold(id, flag) {
 bindHold('btnLeft', 'left'); bindHold('btnRight', 'right');
 bindHold('btnUp', 'up'); bindHold('btnDown', 'down');
 $('btnTap').addEventListener('pointerdown', (e) => { e.preventDefault(); advanceAction(); });
+$('btnSkip').addEventListener('pointerdown', (e) => { e.preventDefault(); skipIntro(); });
 function carveInput() {
   let v = 0;
   if (keys['ArrowLeft'] || keys['KeyA'] || touchFlags.left) v -= 1;
@@ -2424,7 +2430,7 @@ function startRun() {
   gesture = 'wave'; gestureT = 2.4;
   peteSays(pickLine('greet'), 4);
   $('weatherChip').style.display = 'block';
-  showPrompt(IS_TOUCH ? 'TAP the button to talk' : 'SPACE / TAP — talk to Pete');
+  showPrompt(IS_TOUCH ? 'TAP the button to talk · ⏩ skips to the surf' : 'SPACE / TAP — talk to Pete · ⏩ skips to the surf');
   updateHud();
   if (IS_TOUCH) $('btnTap').style.display = 'flex';
 }
@@ -2552,6 +2558,29 @@ function advanceAction() {
   } else if (phase === 'paddle') {
     waveZ += 1.6; // paddle hard — meet the wave sooner
   }
+}
+
+/* ⏩ SKIP TO THE SURF: bail out of the beach intro / paddle-out and drop
+   straight into the lineup with a wave already coming. Pete's story stays
+   one tap away for anyone who wants it — this is for repeat players and
+   the impatient. One Pete line still lands as you hit the water. */
+function skipIntro() {
+  if (phase !== 'meet' && phase !== 'paddleout') return;
+  AU.start();
+  phase = 'paddle'; phaseT = 0;
+  poseProne(youRig); poseProne(peteRig);
+  boardsFlat();
+  you.rotation.set(0, 0, 0); pete.rotation.set(0, 0, 0);
+  spawnWave();
+  $('weatherChip').style.display = 'none';
+  peteSays(pickLine('paddle'), 2.6);
+  showPrompt(IS_TOUCH ? 'TAP — paddle hard!' : 'SPACE — paddle hard!');
+  if (IS_TOUCH) $('btnTap').style.display = 'flex';
+}
+let skipShown = false;
+function syncSkipBtn() {
+  const want = phase === 'meet' || phase === 'paddleout';
+  if (want !== skipShown) { skipShown = want; $('btnSkip').style.display = want ? 'flex' : 'none'; }
 }
 function updateHud() {
   $('scoreVal').textContent = Math.floor(score).toLocaleString('en-US');
@@ -3090,6 +3119,7 @@ function animate() {
   }
   // camera hint state: a barrel wave standing up earns a wider, higher look
   camBarrelK = lerp(camBarrelK, (barrelWave && phase === 'ride' && !inTube && waveZ > -16 && waveZ < 18) ? 1 : 0, dt * 1.6);
+  syncSkipBtn();
   // phases
   if (phase === 'idle' || phase === 'meet') updateMeet(dt, t);
   else if (phase === 'paddleout') updatePaddleOut(dt, t);
