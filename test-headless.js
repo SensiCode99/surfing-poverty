@@ -1,10 +1,15 @@
-// Headless checks for Surfing Poverty (remaster, 2026-12-18).
+// Headless checks for Surfing Poverty (remaster, 2026-12-18; wave
+// enhancement, 2026-12-20).
 // Verifies: the embedded three.js is the official minified r160 build with a
 // complete export surface; the game boots with zero errors; the SKIP TO THE
 // SURF path lands the player in the lineup and on a first wave fast; the
 // full story path (meet Pete -> paddle out -> paddle) still reaches the
 // first ride inside 30 seconds; the paddle-out runs the compressed 3.4s;
-// and SPACE during the paddle-out fast-forwards it.
+// SPACE during the paddle-out fast-forwards it; and the living wave (World
+// D): the break point travels with the pocket, the foam field builds and
+// the state stays finite over a long run, the wave freezes with the loop,
+// and the carve carries momentum — slashes throw spray bursts, speed
+// builds under a held carve and coasts out when released.
 // Run: node test-headless.js [path-to-index.html]
 const fs = require('fs');
 const vm = require('vm');
@@ -201,6 +206,7 @@ function makeWorld(THREE, gameSrc) {
     api = vm.runInContext('({ get phase(){return phase;}, get phaseT(){return phaseT;}, get waveZ(){return waveZ;}, get meetStep(){return meetStep;}, startRun, advanceAction, skipIntro, isFirstWave })', ctx);
   } catch (e) { world.recordError('api', e); }
   world.api = api;
+  world.ctx = ctx; // lets later sections read extra game bindings (wave-life checks)
   world.pump = (n) => {
     activeWorld = world;
     for (let i = 0; i < n; i++) {
@@ -300,6 +306,80 @@ function makeWorld(THREE, gameSrc) {
   C.pump(3);
   check('advance during paddle-out lands in the lineup', C.api.phase === 'paddle', C.api.phase);
   check('world C: zero errors', C.errors.length === 0, C.errors[0]);
+
+  /* --- World D: the living wave + the momentum carve (wave enhancement) --- */
+  console.log('World D — living wave + carve momentum');
+  const D = makeWorld(THREE, gameSrc);
+  let DX = null;
+  try {
+    DX = vm.runInContext('({ L: WAVE_LIFE, pocketX: () => pocketX, playerX: () => playerX, peelDir: () => peelDir, carveVel: () => carveVel })', D.ctx);
+  } catch (e) { DX = null; }
+  check('living wave state exposed (WAVE_LIFE)', !!DX && !!DX.L);
+  if (DX) {
+    const setKeys = (l, r) => { try { vm.runInContext('keys.ArrowLeft = ' + !!l + '; keys.ArrowRight = ' + !!r + ';', D.ctx); } catch (e) {} };
+    const chaseStep = () => { // steer toward the pocket for one frame, then pump it
+      const want = Math.sign(DX.pocketX() - DX.playerX()) * DX.peelDir();
+      if (Math.abs(DX.pocketX() - DX.playerX()) < 1.2) setKeys(false, false);
+      else if (want > 0) setKeys(false, true); else setKeys(true, false);
+      D.pump(1);
+    };
+    const ensureRide = (budget) => {
+      for (let f = 0; f < budget && D.api.phase !== 'ride'; f++) { if (f % 6 === 0) D.api.advanceAction(); D.pump(1); }
+      return D.api.phase === 'ride';
+    };
+    D.pump(30);
+    D.click('startBtn');
+    D.pump(3);
+    D.api.skipIntro();
+    check('world D reaches a ride', ensureRide(1800));
+    // ride in the pocket for ~1.5s: the break should stand up around the pocket
+    for (let f = 0; f < 90; f++) chaseStep();
+    check('break engages while riding (breakK > 0.5)', DX.L.breakK > 0.5, DX.L.breakK.toFixed(2));
+    const bx0 = DX.L.breakX, pd0 = DX.peelDir();
+    for (let f = 0; f < 150; f++) chaseStep();
+    check('break point travels down the line with the pocket', (DX.L.breakX - bx0) * pd0 > 3, 'moved ' + ((DX.L.breakX - bx0) * pd0).toFixed(1));
+    check('whitewater foam field builds behind the break (foamMax > 0.35)', DX.L.foamMax > 0.35, DX.L.foamMax.toFixed(2));
+    // slashes: dig against your own momentum, then chase again — 4 times
+    ensureRide(1800);
+    const bursts0 = DX.L.carveBursts;
+    for (let s = 0; s < 4; s++) {
+      const v = DX.carveVel();
+      if (v > 0.5) setKeys(true, false); else if (v < -0.5) setKeys(false, true); else setKeys(false, true);
+      for (let f = 0; f < 14; f++) D.pump(1);
+      for (let f = 0; f < 46; f++) chaseStep();
+      if (D.api.phase !== 'ride') ensureRide(1800);
+    }
+    check('hard slashes throw rooster-tail spray bursts', DX.L.carveBursts > bursts0, 'bursts ' + bursts0 + ' -> ' + DX.L.carveBursts);
+    // momentum: build speed holding a carve, then let go — it must carry, then coast out
+    ensureRide(1800);
+    for (let f = 0; f < 30; f++) chaseStep();
+    { const want = Math.sign(DX.pocketX() - DX.playerX()) * DX.peelDir() || 1;
+      if (want > 0) setKeys(false, true); else setKeys(true, false); }
+    for (let f = 0; f < 45; f++) D.pump(1);
+    const vHold = Math.abs(DX.carveVel());
+    check('carve builds real speed (momentum, |v| > 4)', vHold > 4, vHold.toFixed(2));
+    setKeys(false, false);
+    D.pump(1);
+    const vCarry = Math.abs(DX.carveVel());
+    check('speed carries through the first released frame (not an instant stop)', vCarry > vHold * 0.5, vCarry.toFixed(2) + ' vs held ' + vHold.toFixed(2));
+    for (let f = 0; f < 45; f++) D.pump(1);
+    const vCoast = Math.abs(DX.carveVel());
+    check('released carve coasts out on drag', vCoast < vHold * 0.45, vCoast.toFixed(2) + ' vs held ' + vHold.toFixed(2));
+    // freeze: wave life is dt-driven — wall-clock time without frames moves nothing
+    const snapK = DX.L.breakK, snapF = DX.L.foamMax;
+    await new Promise(r => setTimeout(r, 300));
+    D.pump(1);
+    check('wave life freezes with the loop (no wall-clock drift)',
+      Math.abs(DX.L.breakK - snapK) < 0.05 && Math.abs(DX.L.foamMax - snapF) < 0.1,
+      'dK ' + Math.abs(DX.L.breakK - snapK).toFixed(3) + ', dFoam ' + Math.abs(DX.L.foamMax - snapF).toFixed(3));
+    // long run: keep surfing (chase rides, paddle back out after wipeouts)
+    for (let f = 0; f < 2400; f++) {
+      if (D.api.phase === 'ride') chaseStep();
+      else { if (f % 6 === 0) D.api.advanceAction(); D.pump(1); }
+    }
+    check('long run: wave state stays finite (no NaN in foam field / geometry / carve)', DX.L.finite() === true);
+    check('world D: zero errors', D.errors.length === 0, D.errors[0]);
+  }
 
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
