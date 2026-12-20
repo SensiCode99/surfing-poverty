@@ -18,7 +18,8 @@ Ride procedurally rolling waves side by side with Pete: carve along the face, tr
 
 - **Meet Pete:** SPACE / ENTER or the TAP button advances his lines. After the third, you paddle out together. **In a hurry?** The **⏩ SKIP TO THE SURF** button on screen during the intro drops you straight into the lineup — and the first wave of the day rolls in fast either way, so a first ride lands inside the first half-minute.
 - **Paddle:** SPACE / TAP paddles hard and meets the incoming wave sooner.
-- **Carve:** ◀ ▶ or A / D steers you along the wave face. The pocket drifts — chase it, don't outrun it.
+- **Carve:** ◀ ▶ or A / D steers you along the wave face — with momentum: speed builds as you drive, coasts out when you let go, and a hard slash back across your own speed throws a rooster tail of spray (and you can hear the board hiss harder). The pocket drifts — chase it, don't outrun it.
+- **The wave is alive:** it breaks progressively — a break point travels down the line with the pocket. Ahead of it the face stands tall and smooth; at it, the lip pitches and throws spray; behind it the section has already broken into churning whitewater that slowly washes out. Ride the unbroken face — behind the break the wave has already collapsed.
 - **Trim:** ▲ ▼ or W / S moves you up and down the face. The pocket sits high — around the upper third. Sag too low and you bog down; climb too high and you go over the falls.
 - **The tube:** on barrel waves (watch for the callout), hold the pocket as the lip throws. Stay in the pocket inside the tube for fast bonus ticks and a clean-exit TUBE BONUS. Pete will throw you a shaka. 🤙
 - **Wipeouts:** leave the face either way and you're in the wash. Pete saves you — twice. The third one ends the run.
@@ -37,7 +38,7 @@ Ride procedurally rolling waves side by side with Pete: carve along the face, tr
 
 ## Tech
 
-One self-contained `index.html` (~830 KB) — Three.js (r160, official minified build) embedded inline, zero CDN, zero external assets; every mesh, texture and sound is generated in code. Characters, the hero wave with its morphing lip, the barrel rig, weather presets and the score/combo system are all procedural. The sound is a generative sleep-Hz soundscape — soft sine tones and a sparse, quiet melody over a periodic ocean wash, with water in your ears while you paddle and rushing water inside the barrel — synthesized live with WebAudio. No build step, no dependencies, works offline. Just open the file in a browser.
+One self-contained `index.html` (~830 KB) — Three.js (r160, official minified build) embedded inline, zero CDN, zero external assets; every mesh, texture and sound is generated in code. Characters, the hero wave with its morphing lip and traveling break point, the barrel rig, weather presets and the score/combo system are all procedural. The sound is a generative sleep-Hz soundscape — soft sine tones and a sparse, quiet melody over a periodic ocean wash, with water in your ears while you paddle and rushing water inside the barrel — synthesized live with WebAudio. No build step, no dependencies, works offline. Just open the file in a browser.
 
 Play it on the games hub: https://games.sensicode99.com
 
