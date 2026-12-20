@@ -2037,12 +2037,18 @@ function waveEnv(x) {
   const d = (x - peakX) / 58;
   return 0.8 + 0.2 * Math.exp(-d * d);
 }
-/* face position for ride-height h (0 bottom .. 1 top), mirrors waveProfile face */
+/* face position for ride-height h (0 bottom .. 1 top), mirrors waveProfile face.
+   Reads the living wave's per-column state (waveBreakAt) exactly like
+   rebuildWave does, so the board rides the surface you actually see —
+   full and smooth ahead of the break, lower in the wash behind it. */
 function facePoint(h, H, curl, x) {
-  const topZ = 1.2 + 3.4 * curl, topY = H - (0.6 + 2.6 * curl);
+  const xx = x === undefined ? peakX : x;
+  const bk = waveBreakAt(xx);
+  const Hi = H * bk.hS, ci = curl * bk.curlK;
+  const topZ = 1.2 + 3.4 * ci, topY = Hi - (0.6 + 2.6 * ci);
   const u = 1 - h;
   const z = topZ + u * 8.2;
-  const y = (topY * Math.pow(1 - u, 1.35) + 0.12 * u) * waveEnv(x === undefined ? peakX : x);
+  const y = (topY * Math.pow(1 - u, 1.35) + 0.12 * u) * waveEnv(xx);
   return [z, y];
 }
 function rebuildWave(H, curl, time) {
@@ -2052,11 +2058,15 @@ function rebuildWave(H, curl, time) {
   for (let i = 0; i <= WAVE_SEG_X; i++) {
     const x = -150 + (300 * i) / WAVE_SEG_X;
     const env = waveEnv(x); // the bump: full height at the peak, shoulders down the line
+    const bk = waveBreakAt(x); // the living wave: this column's break state
+    const Hi = H * bk.hS, ci = curl * bk.curlK;
+    const foam = foamAt(x);
     const wob = Math.sin(x * 0.045 + time * 0.7) * 0.5 + Math.sin(x * 0.013 - time * 0.4) * 0.7;
     for (let j = 0; j <= WAVE_SEG_P; j++) {
       const t = j / WAVE_SEG_P;
-      const pr = waveProfile(t, H, curl);
-      const y = pr[1] * env + (t > 0.5 && t < 0.66 ? wob * 0.14 : wob * 0.05);
+      const pr = waveProfile(t, Hi, ci);
+      let y = pr[1] * env + (t > 0.5 && t < 0.66 ? wob * 0.14 : wob * 0.05);
+      if (foam > 0.01) y += Math.sin(x * 1.9 + time * 7.3 + t * 9.0) * 0.07 * foam; // whitewater churn
       pos[k++] = x;
       pos[k++] = y;
       pos[k++] = pr[0];
@@ -2076,6 +2086,17 @@ function rebuildWave(H, curl, time) {
       const cb = Math.sin(clamp((t - 0.46) / 0.26, 0, 1) * Math.PI);
       const boost = 1 + cb * (0.07 + 0.11 * gauss);
       r *= boost; g *= boost; b *= boost;
+      // face flow: faint streaks running down the face — moving water,
+      // not a still sheet (face band only, kept subtle)
+      if (t > 0.6) {
+        const fl = 1 + 0.045 * Math.sin(t * 10 - time * 3.4 + x * 0.4);
+        r *= fl; g *= fl; b *= fl;
+      }
+      // whitewater: broken columns wash toward white with their foam
+      if (foam > 0.01) {
+        const w = foam * 0.55;
+        r = lerp(r, 1.25, w); g = lerp(g, 1.28, w); b = lerp(b, 1.26, w);
+      }
       col[kc++] = r; col[kc++] = g; col[kc++] = b;
     }
   }
@@ -2083,6 +2104,75 @@ function rebuildWave(H, curl, time) {
   waveGeo.attributes.color.needsUpdate = true;
   waveGeo.computeVertexNormals();
 }
+/* ============================ the living wave ============================ */
+/* The hero wave used to stand up all at once: one curl value for the whole
+   300-unit line, a bump that never actually broke. Now the wave has a
+   BREAK POINT that travels with the pocket. Ahead of it the face stands
+   tall and smooth, still swelling; at it, the lip pitches and throws;
+   behind it the section has already broken — lower, churned, white with
+   foam that slowly washes out. rebuildWave and facePoint read the SAME
+   per-column state here, so the rendered surface and the board under your
+   feet never disagree. Everything integrates from the frame dt inside
+   animate() — stop the loop (hidden tab) and the wave freezes with it. */
+let breakK = 0;        // 0 = whole wave in the lineup, 1 = fully breaking (ride)
+let breakX = 0;        // world x of the break point — the pocket IS the break
+const foamField = new Float32Array(WAVE_SEG_X + 1); // per-column whitewater: 0 clean .. 1 fresh foam
+const _bk = { hS: 1, curlK: 1 };
+/* Per-column break state at world x. d is distance along the line from the
+   break point in peel direction: + ahead (unbroken), - behind (broken). */
+function waveBreakAt(x) {
+  const d = (x - breakX) * peelDir;
+  let hS = 1, curlK = 1;
+  if (d > 0) {
+    // the unbroken shoulder ahead: full height, lip not thrown yet — the
+    // curl eases off down the line so the wall stands smooth and tall
+    const u = clamp(d / 20, 0, 1), s = u * u * (3 - 2 * u);
+    curlK = 1 - s * 0.62;
+  } else {
+    // the broken section behind: height collapses away, the lip is gone,
+    // and what's left is whitewater
+    const u = clamp(-d / 26, 0, 1), s = u * u * (3 - 2 * u);
+    hS = 1 - s * 0.62;
+    curlK = 1 - s;
+  }
+  _bk.hS = lerp(1, hS, breakK);
+  _bk.curlK = lerp(1, curlK, breakK);
+  return _bk;
+}
+function foamAt(x) {
+  const fi = clamp(Math.round((x + 150) / 300 * WAVE_SEG_X), 0, WAVE_SEG_X);
+  return foamField[fi] * breakK;
+}
+function stepWaveLife(dt) {
+  breakK = lerp(breakK, phase === 'ride' ? 1 : 0, 1 - Math.exp(-dt * (phase === 'ride' ? 1.5 : 0.7)));
+  if (phase === 'ride') breakX = pocketX;
+  for (let i = 0; i <= WAVE_SEG_X; i++) {
+    const x = -150 + (300 * i) / WAVE_SEG_X;
+    const d = (x - breakX) * peelDir;
+    if (breakK > 0.03 && d < 1.5) {
+      // the break just passed over this column — fresh whitewater
+      foamField[i] = Math.min(1, foamField[i] + dt * 5 * breakK);
+    } else {
+      // foam dissipates: fast on the clean face ahead, slow in the wash behind
+      foamField[i] = Math.max(0, foamField[i] - dt * (d >= 1.5 ? 0.9 : 0.055));
+    }
+  }
+}
+const WAVE_LIFE = { // read by the headless checks; harmless in play
+  get breakK() { return breakK; },
+  get breakX() { return breakX; },
+  get foamMax() { let m = 0; for (let i = 0; i <= WAVE_SEG_X; i++) if (foamField[i] > m) m = foamField[i]; return m; },
+  get carveVel() { return carveVel; },
+  get carveSharp() { return carveSharp; },
+  get carveBursts() { return carveBursts; },
+  finite() {
+    if (!isFinite(breakK) || !isFinite(breakX) || !isFinite(carveVel) || !isFinite(carveSharp)) return false;
+    for (let i = 0; i <= WAVE_SEG_X; i++) if (!isFinite(foamField[i])) return false;
+    const p = waveGeo.attributes.position.array;
+    for (let i = 0; i < p.length; i += 97) if (!isFinite(p[i])) return false;
+    return true;
+  }
+};
 /* whitewater sheet behind the crest */
 const foamTexC = document.createElement('canvas'); foamTexC.width = foamTexC.height = 128;
 {
@@ -2350,6 +2440,8 @@ let best = 0;
 try { best = (loadStats()[GAME_ID] || {}).best || 0; } catch (e) {}
 let playerX = 0, peteX = 5;
 let rideH = 0.6, peteH = 0.6;
+let carveVel = 0, carveLean = 0, carveSharp = 0; // the carve: momentum along the line, smoothed lean, slash sharpness
+let carveBursts = 0, sprayBurstCd = 0;           // rooster-tail bursts thrown (counted for the headless checks)
 let waveZ = -34, waveH = 2.6, waveCurl = 0.12, curlTarget = 0.15;
 let peelDir = 1, pocketX = 0, pocketSpeed = 5;
 let peakX = 0; // where this wave stands tallest — the catch point (set at spawn)
@@ -2914,6 +3006,7 @@ function animate() {
   const targetH = (phase === 'ride' || phase === 'paddle' || phase === 'wipeout' || phase === 'save') ? waveH : 2.4;
   waveCurl = lerp(waveCurl, (phase === 'ride') ? curlTarget : 0.12, dt * (curlTarget > waveCurl ? 0.42 : 1.4));
   if (phase !== 'ride' && phase !== 'paddle' && phase !== 'wipeout' && phase !== 'save') waveZ = -34 + Math.sin(t * 0.1) * 2;
+  stepWaveLife(dt); // the living wave: break point travels, foam is born and washes out
   rebuildWave(targetH, waveCurl, t);
   waveMesh.position.z = waveZ;
   barrelTint = lerp(barrelTint, (barrelWave && (phase === 'paddle' || phase === 'ride' || phase === 'wipeout' || phase === 'save')) ? 1 : 0, dt * 1.8);
@@ -3044,7 +3137,12 @@ function animate() {
       foamVel[i * 3 + 1] -= dt * 3.2;
       if (foamPos[i * 3 + 1] < -0.5 || foamPos[i * 3 + 2] > waveZ + 12) {
         const pitching = barrelWave && waveCurl > 0.35 && waveCurl < 0.85; // lip about to throw
-        resetFoam(i, pocketX + (pitching ? rand(-26, 26) : rand(-55, 55)), waveH * waveEnv(pocketX) - (pitching ? 0.05 : 0.3), waveZ + rand(-1, 1.5));
+        // the living wave throws its spray AT the break point: while riding,
+        // most crest foam is born at the pitching lip and just behind it,
+        // not scattered along the whole line
+        const atBreak = phase === 'ride' && Math.random() < 0.7;
+        const fx = atBreak ? breakX - peelDir * rand(0, 14) : pocketX + (pitching ? rand(-26, 26) : rand(-55, 55));
+        resetFoam(i, fx, waveH * waveEnv(fx) * (atBreak ? waveBreakAt(fx).hS : 1) - (pitching ? 0.05 : 0.3), waveZ + rand(-1, 1.5));
       }
     }
     foamGeo.attributes.position.needsUpdate = true;
