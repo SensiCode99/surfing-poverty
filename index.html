@@ -671,6 +671,10 @@ const AU = (function () {
     chime() { sfxGliss(880, 1560, 0.5, 0.07); },
     thump() { sfxNoise(0.25, 300, 0.2, 'lowpass'); },
     setState(s) { if (s !== soundscape) { soundscape = s; applyScape(0.38); } },
+    setCarve(v) { // ride hiss follows the carve: the faster the slash, the louder the board
+      if (!ctx || !hissGain || soundscape !== 'ride') return;
+      try { hissGain.gain.setTargetAtTime(SCAPES.ride.hiss * (0.45 + clamp(v, 0, 1) * 1.7), ctx.currentTime, 0.09); } catch (e) {}
+    },
     suspend() { if (ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } },
     resume() { if (ctx && ctx.state === 'suspended' && started) { try { ctx.resume(); } catch (e) {} } }
   };
@@ -2557,6 +2561,7 @@ function spawnWave() {
 }
 function startRide() {
   phase = 'ride'; phaseT = 0; popT = 0;
+  carveVel = 0; carveLean = 0; carveSharp = 0; sprayBurstCd = 0;
   lullSaid = false;
   AU.splashSmall();
   boardsFlat();
@@ -2828,9 +2833,19 @@ function updateRide(dt, t) {
   const carve = carveInput();
   const trim = trimInput();
   rideH = clamp(rideH + trim * 0.5 * dt - 0.018 * dt, 0.06, 0.97);
-  let mySpeed = carve * 7.2 * peelDir + (trim > 0 ? 2.1 : trim < 0 ? -2.1 : 0);
-  if (rideH < 0.16) mySpeed *= 0.55; // bogged in the trough
-  playerX += mySpeed * dt;
+  // --- the carve: momentum, not a throttle. Driving builds speed along
+  // the line; letting go coasts it out on rail drag; reversing scrubs
+  // speed through the turn — that's the slash. Top speed matches the old
+  // instant model (7.2), so the pocket chase and scoring play the same.
+  const prevLean = carveLean;
+  carveVel += carve * 30 * dt;
+  carveVel -= carveVel * (carve !== 0 ? 0.9 : 3.0) * dt; // rail drag: light while driving, heavy coasting
+  if (rideH < 0.16) carveVel -= carveVel * 2.4 * dt;     // bogged in the trough
+  carveVel = clamp(carveVel, -7.6, 7.6);
+  carveLean = lerp(carveLean, clamp(carveVel / 7.6, -1, 1), 1 - Math.exp(-dt * 7));
+  carveSharp = Math.max(Math.abs(carveLean - prevLean) / Math.max(dt, 0.001), carveSharp * Math.exp(-dt * 4));
+  const bogK = rideH < 0.16 ? 0.55 : 1; // the trim nudge still bogs in the trough, as before
+  playerX += (carveVel * peelDir + (trim > 0 ? 2.1 : trim < 0 ? -2.1 : 0) * bogK) * dt;
   pocketX += peelDir * (pocketSpeed + Math.sin(t * 0.6) * 0.7) * dt;
   const off = (playerX - pocketX) * peelDir;
   const inPocket = Math.abs(off) < 4.2 && Math.abs(rideH - 0.62) < 0.3;
@@ -2888,11 +2903,25 @@ function updateRide(dt, t) {
     peteRig.torso.position.z = lerp(0.55, 0, e);
     if (popT >= 1) { popT = -1; poseStand(youRig); poseStand(peteRig); }
   } else {
-    surfPose(youRig, carve * peelDir, rideH, t, 0);
+    surfPose(youRig, carveLean * peelDir, rideH, t, 0);
   }
   you.position.set(playerX, fp[1] + 0.16, waveZ + fp[0]);
-  you.rotation.z = -carve * 0.14;
+  you.rotation.z = -carveLean * 0.2;
   you.rotation.x = -0.12;
+  // a hard slash throws a rooster tail off the tail of the board — spray
+  // keyed to how sharp the turn is and how much speed it carries
+  sprayBurstCd -= dt;
+  if (sprayBurstCd <= 0 && carveSharp > 1.7 && Math.abs(carveVel) > 2.2) {
+    sprayBurstCd = 0.09;
+    carveBursts += 1;
+    const nB = 3 + Math.floor(Math.abs(carveVel));
+    for (let s = 0; s < nB; s++) {
+      emitSpray(playerX - peelDir * 0.4, fp[1] + 0.3, waveZ + fp[0] + 1.1,
+        1.5 + Math.abs(carveVel) * 0.35, 2.2 + Math.abs(carveVel) * 0.3, 3.2);
+    }
+  }
+  // the fine hiss under the board follows the carve — speed you can hear
+  AU.setCarve(clamp(Math.abs(carveVel) / 7.6 + carveSharp * 0.1, 0, 1));
   // Pete rides beside you, a few meters up the line — he never falls.
   peteX = lerp(peteX, pocketX + peelDir * 6.8, 1 - Math.exp(-dt * 2.2));
   peteH = 0.6 + Math.sin(t * 0.55) * 0.07;
