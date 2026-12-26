@@ -159,15 +159,15 @@
 
 <div id="overlay">
   <h1>SURFING <span class="alt">POVERTY</span></h1>
-  <p id="pitch">Poverty Beach, Cape May. No lifeguards on this stretch — so you don't surf it alone. Meet Pete on the sand, paddle out together, and ride the sets side by side. He watches your back. You watch his. Stay in the pocket… and if the wave pitches a barrel, hold your line and get tubed. 🤙</p>
+  <p id="pitch">Poverty Beach, Cape May. No lifeguards on this stretch — so you don't surf it alone. You start in the lineup with Pete right beside you: ride the sets side by side. He watches your back. You watch his. Stay in the pocket… and if the wave pitches a barrel, hold your line and get tubed. 🤙</p>
   <div id="controls">
     <div class="ctl"><b>🏄 Ride</b><br>◀ ▶ / A D — carve along the face<br>▲ ▼ / W S — trim up / down the face<br>Stay in the glowing pocket to build combo</div>
     <div class="ctl"><b>🌀 The Tube</b><br>Some waves pitch a barrel. Be in the pocket<br>when the lip throws and you're inside —<br>hold the line for big bonus points</div>
     <div class="ctl"><b>📱 Mobile</b><br>◀ ▶ carve · ▲ ▼ trim<br>Big TAP button — talk to Pete,<br>paddle hard in the lineup</div>
     <div class="ctl"><b>🤝 The Buddy System</b><br>Wipe out and Pete paddles over and<br>pulls you back onto your board.<br>Three wipeouts ends the day.</div>
-    <div class="ctl"><b>⏩ In a Hurry?</b><br>Hit SKIP TO THE SURF during the intro<br>and you're in the lineup — first wave<br>already rolling in. Pete understands.</div>
+    <div class="ctl"><b>🤙 No Small Talk First</b><br>You drop straight into the lineup —<br>first wave already rolling in. Pete's<br>intro waits until he fishes you out.</div>
   </div>
-  <button id="startBtn">▶ MEET PETE</button>
+  <button id="startBtn">▶ SURF</button>
   <button id="musicBtnStart">🎵 MUSIC: ON</button>
   <div id="loadNote"></div>
   <div id="credit">A SENSICODE99 ORIGINAL · POVERTY BEACH · CAPE MAY, NJ · SURF WITH A BUDDY</div>
@@ -2446,6 +2446,7 @@ function emitPeel(x, y, lz) {
 let phase = 'idle'; // idle | meet | paddleout | paddle | ride | wipeout | save | end
 let phaseT = 0;
 let meetStep = 0;
+let meetPending = true; // Pete's beach intro plays after the first wipeout, not before the surf
 let endStaged = false; // true once the pair are seated on the lifeguard stand
 let paddlePair = null, paddlePairMid = false;
 let saidWeather = false, lullSaid = false;
@@ -2521,6 +2522,19 @@ function boardsFlat() {
   youBoard.position.set(0, 0.02, 0); peteBoard.position.set(0, 0.02, 0);
   youBoard.rotation.set(0, 0, 0); peteBoard.rotation.set(0, 0, 0);
 }
+/* Pete's beach meet-and-greet. It used to open every run; now a fresh run
+   starts in the water and this plays after the first wipeout, when Pete
+   pulls you in and you finally get introduced properly. Every line is the
+   same — only the slot in the day moved. */
+function enterMeet() {
+  toBeachPose();
+  phase = 'meet'; phaseT = 0; meetStep = 0;
+  gesture = 'wave'; gestureT = 2.4;
+  peteSays(pickLine('greet'), 4);
+  $('weatherChip').style.display = 'block';
+  showPrompt(IS_TOUCH ? 'TAP the button to talk · ⏩ skips to the surf' : 'SPACE / TAP — talk to Pete · ⏩ skips to the surf');
+  if (IS_TOUCH) $('btnTap').style.display = 'flex';
+}
 function startRun() {
   score = 0; combo = 1; wipeouts = 0; setNum = 1; waveInSet = 0;
   saidWeather = false; lullSaid = false;
@@ -2531,12 +2545,18 @@ function startRun() {
   endStaged = false;
   $('fade').style.opacity = 0;
   you.add(youBoard); pete.add(peteBoard); // boards come back off the sand by the stand
-  toBeachPose();
-  phase = 'meet'; phaseT = 0; meetStep = 0;
-  gesture = 'wave'; gestureT = 2.4;
-  peteSays(pickLine('greet'), 4);
-  $('weatherChip').style.display = 'block';
-  showPrompt(IS_TOUCH ? 'TAP the button to talk · ⏩ skips to the surf' : 'SPACE / TAP — talk to Pete · ⏩ skips to the surf');
+  /* straight into the lineup: prone, boards flat, first wave already
+     rolling in — the surf comes first now, the introductions after your
+     first swim (see enterMeet, reached from the first save) */
+  meetPending = true;
+  phase = 'paddle'; phaseT = 0;
+  gesture = null;
+  poseProne(youRig); poseProne(peteRig);
+  boardsFlat();
+  you.rotation.set(0, 0, 0); pete.rotation.set(0, 0, 0);
+  spawnWave();
+  $('weatherChip').style.display = 'none';
+  showPrompt(IS_TOUCH ? 'TAP — paddle hard!' : 'SPACE — paddle hard!');
   updateHud();
   if (IS_TOUCH) $('btnTap').style.display = 'flex';
 }
@@ -3002,6 +3022,13 @@ function updateSave(dt, t) {
   camPos.lerp(new THREE.Vector3(mid.x + 3.5, 3.6, mid.z + 9.5), 1 - Math.exp(-dt * 2.5));
   camLook.lerp(new THREE.Vector3(mid.x, 0.3, mid.z - 2), 1 - Math.exp(-dt * 3));
   if (phaseT > 2.3) {
+    if (meetPending) {
+      /* first wipeout of the day: Pete hauls you all the way in, and the
+         beach intro that used to open the run plays here instead */
+      meetPending = false;
+      enterMeet();
+      return;
+    }
     toast('BACK ON YOUR BOARD 🤙', 1500);
     endRideToPaddle();
   }

@@ -8,7 +8,7 @@ An original 3D buddy-surf game set at **Poverty Beach in Cape May, New Jersey** 
 
 ## The game
 
-You are not Pete. You're just a surfer who showed up at dawn — and Pete is already there. He's the peaceful long-haired man — clean-cut hippie, hair falling all the way to his hips, tidy beard, cream linen shirt and wooden beads — standing by the **POVERTY BEACH · CAPE MAY** sign with his board in the sand. You meet him in a real 3D scene on the beach, he says hello (he never says the same thing twice — his dialogue is randomized every run), and you paddle out together, because out here your buddy *is* your lifeguard. Pete is relentlessly positive: he carries **100 affirmations** and has one for every situation — paddling out, riding, inside the barrel, wipeouts, lulls, small waves, big sets, and whatever the weather is doing.
+You are not Pete. You're just a surfer who showed up at dawn — and Pete is already there. He's the peaceful long-haired man — clean-cut hippie, hair falling all the way to his hips, tidy beard, cream linen shirt and wooden beads — standing by the **POVERTY BEACH · CAPE MAY** sign with his board in the sand. You start the day out back beside him; the first time you wipe out he pulls you in, and you meet properly in a real 3D scene on the beach — he says hello (he never says the same thing twice — his dialogue is randomized every run), and you paddle back out together, because out here your buddy *is* your lifeguard. Pete is relentlessly positive: he carries **100 affirmations** and has one for every situation — paddling out, riding, inside the barrel, wipeouts, lulls, small waves, big sets, and whatever the weather is doing.
 
 The weather is different every run too — Golden Dawn, Bright Morning, Overcast, Misty, Sunset, or a Passing Shower — and it changes the light, the water, and the size of the sets.
 
@@ -16,7 +16,8 @@ Ride procedurally rolling waves side by side with Pete: carve along the face, tr
 
 ## How to play
 
-- **Meet Pete:** SPACE / ENTER or the TAP button advances his lines. After the third, you paddle out together. **In a hurry?** The **⏩ SKIP TO THE SURF** button on screen during the intro drops you straight into the lineup — and the first wave of the day rolls in fast either way, so a first ride lands inside the first half-minute.
+- **You start in the water:** a run opens in the lineup, and the first wave of the day rolls in fast, so a first ride lands inside the first half-minute.
+- **Meet Pete:** wipe out once and Pete pulls you in — then he introduces himself properly on the sand. SPACE / ENTER or the TAP button advances his lines; after the third, you paddle out together. The **⏩ SKIP TO THE SURF** button on screen during his intro drops you straight back into the lineup.
 - **Paddle:** SPACE / TAP paddles hard and meets the incoming wave sooner.
 - **Carve:** ◀ ▶ or A / D steers you along the wave face — with momentum: speed builds as you drive, coasts out when you let go, and a hard slash back across your own speed throws a rooster tail of spray (and you can hear the board hiss harder). The pocket drifts — chase it, don't outrun it.
 - **The wave is alive:** it breaks progressively — a break point travels down the line with the pocket. Ahead of it the face stands tall and smooth; at it, the lip pitches and throws spray; behind it the section has already broken into churning whitewater that slowly washes out. Ride the unbroken face — behind the break the wave has already collapsed.

@@ -1,11 +1,12 @@
 // Headless checks for Surfing Poverty (remaster, 2026-12-18; wave
-// enhancement, 2026-12-20).
+// enhancement, 2026-12-20; fun-fix, 2026-12-25).
 // Verifies: the embedded three.js is the official minified r160 build with a
-// complete export surface; the game boots with zero errors; the SKIP TO THE
-// SURF path lands the player in the lineup and on a first wave fast; the
-// full story path (meet Pete -> paddle out -> paddle) still reaches the
-// first ride inside 30 seconds; the paddle-out runs the compressed 3.4s;
-// SPACE during the paddle-out fast-forwards it; and the living wave (World
+// complete export surface; the game boots with zero errors; a fresh run
+// starts directly in the paddle and reaches the first ride fast; Pete's
+// beach intro — every line intact — plays after the first wipeout instead
+// (wipeout -> save -> meet -> paddle out -> paddle) and still reaches a
+// ride; the paddle-out runs the compressed 3.4s; SPACE during the
+// paddle-out fast-forwards it; and the living wave (World
 // D): the break point travels with the pocket, the foam field builds and
 // the state stays finite over a long run, the wave freezes with the loop,
 // and the carve carries momentum — slashes throw spray bursts, speed
@@ -237,42 +238,56 @@ function makeWorld(THREE, gameSrc) {
   check('embedded three.js export surface complete (416)', Object.keys(THREE).length === 416, Object.keys(THREE).length);
   const gameSrc = gameM[1];
 
-  /* --- World A: skip path --- */
-  console.log('World A — SKIP TO THE SURF path');
+  /* --- World A: fresh run starts in the water --- */
+  console.log('World A — fresh run starts in the paddle');
   const A = makeWorld(THREE, gameSrc);
   check('boots with zero errors', A.errors.length === 0, A.errors[0]);
   check('__spReady set', A.api !== null);
   A.pump(30);
   check('idle phase before start', A.api.phase === 'idle', A.api.phase);
   A.click('startBtn');
-  check('start enters meet phase', A.api.phase === 'meet', A.api.phase);
-  A.pump(3);
-  check('skip button visible during meet', A.byId['btnSkip'].style.display === 'flex', A.byId['btnSkip'].style.display);
-  A.api.skipIntro();
-  check('skipIntro lands in paddle phase', A.api.phase === 'paddle', A.api.phase);
+  check('start drops straight into the paddle (no beach intro first)', A.api.phase === 'paddle', A.api.phase);
   check('first wave flagged as first wave', A.api.isFirstWave() === true);
   A.pump(3);
-  check('skip button hidden once in the lineup', A.byId['btnSkip'].style.display === 'none', A.byId['btnSkip'].style.display);
+  // (the stub has no stylesheet: CSS hides #btnSkip by default, so "never
+  // raised to flex" is the observable half of "hidden in the lineup")
+  check('skip button never raised in the lineup', A.byId['btnSkip'].style.display !== 'flex', A.byId['btnSkip'].style.display);
   let framesToRide = -1;
   for (let f = 0; f < 1800 && framesToRide < 0; f++) {
     if (f % 6 === 0) A.api.advanceAction(); // paddle hard, ~10 taps/sec is unreal; this is ~10/sec at 60fps-> every 6 frames
     A.pump(1);
     if (A.api.phase === 'ride') framesToRide = f + 1;
   }
-  check('first ride reached via skip path', framesToRide > 0);
-  check('first ride within 30s of skipping', framesToRide > 0 && framesToRide / 60 < 30, framesToRide > 0 ? (framesToRide / 60).toFixed(1) + 's' : 'never');
-  console.log('       (skip -> first ride: ' + (framesToRide > 0 ? (framesToRide / 60).toFixed(1) + 's of paddling' : 'n/a') + ')');
+  check('first ride reached from the direct start', framesToRide > 0);
+  check('first ride within 30s of starting', framesToRide > 0 && framesToRide / 60 < 30, framesToRide > 0 ? (framesToRide / 60).toFixed(1) + 's' : 'never');
+  console.log('       (start -> first ride: ' + (framesToRide > 0 ? (framesToRide / 60).toFixed(1) + 's of paddling' : 'n/a') + ')');
   // ride for a while with carve input; total frames this world well past 600
   for (let f = 0; f < 400; f++) { if (f % 30 === 0) A.key('ArrowLeft'); if (f % 30 === 15) A.key('ArrowRight'); A.pump(1); }
   check('600+ frames incl. ride: zero errors', A.errors.length === 0, A.errors[0]);
 
-  /* --- World B: full story path --- */
-  console.log('World B — full story path (meet -> paddleout -> paddle -> ride)');
+  /* --- World B: the relocated story path ---
+     start in the water -> first ride -> wipeout -> Pete's save -> the beach
+     intro (all of it) -> paddle out -> paddle -> ride again */
+  console.log('World B — story path (paddle -> wipeout -> meet -> paddleout -> paddle -> ride)');
+  // drive a started world through its first wipeout and Pete's save into the meet
+  const driveToMeet = (W) => {
+    for (let f = 0; f < 1800 && W.api.phase !== 'ride'; f++) { if (f % 6 === 0) W.api.advanceAction(); W.pump(1); }
+    if (W.api.phase !== 'ride') return false;
+    for (let f = 0; f < 3600 && W.api.phase !== 'wipeout'; f++) W.pump(1); // no steering: the pocket leaves you
+    if (W.api.phase !== 'wipeout') return false;
+    for (let f = 0; f < 900 && W.api.phase !== 'meet'; f++) W.pump(1); // under, then the save, then the sand
+    return W.api.phase === 'meet';
+  };
   const B = makeWorld(THREE, gameSrc);
   B.pump(10);
-  const bStart = B.nowMs;
   B.click('startBtn');
   B.pump(2);
+  check('run starts in the water, not the meet', B.api.phase === 'paddle', B.api.phase);
+  check('first wipeout leads Pete to introduce himself (meet reached)', driveToMeet(B));
+  check('meet opens at step 0', B.api.meetStep === 0, B.api.meetStep);
+  const bMeetAt = B.nowMs;
+  B.pump(3);
+  check('skip button visible during the relocated meet', B.byId['btnSkip'].style.display === 'flex', B.byId['btnSkip'].style.display);
   B.api.advanceAction(); B.pump(2);
   check('meet dialogue advances (step 1)', B.api.meetStep === 1, B.api.meetStep);
   B.api.advanceAction(); B.pump(2);
@@ -288,10 +303,10 @@ function makeWorld(THREE, gameSrc) {
   check('paddle-out is the compressed ~3.4s (not 4.6s)', paddleOutFrames > 0 && paddleOutFrames / 60 > 3.0 && paddleOutFrames / 60 < 3.9, paddleOutFrames > 0 ? (paddleOutFrames / 60).toFixed(2) + 's' : 'never');
   let bRide = -1;
   for (let f = 0; f < 1800 && bRide < 0; f++) { if (f % 6 === 0) B.api.advanceAction(); B.pump(1); if (B.api.phase === 'ride') bRide = f + 1; }
-  const bTotalSec = (B.nowMs - bStart) / 1000;
-  check('story path reaches first ride', bRide > 0);
-  check('story path: start-click -> first ride under 30s', bRide > 0 && bTotalSec < 30, bTotalSec.toFixed(1) + 's (with instant dialogue taps)');
-  console.log('       (story path total: ' + bTotalSec.toFixed(1) + 's with zero reading time — reading Pete\u2019s lines adds only the time the player chooses)');
+  const bMeetSec = (B.nowMs - bMeetAt) / 1000;
+  check('story path reaches a ride again after the intro', bRide > 0);
+  check('meet -> paddle-out -> ride runs under 30s', bRide > 0 && bMeetSec < 30, bMeetSec.toFixed(1) + 's (with instant dialogue taps)');
+  console.log('       (meet -> ride: ' + bMeetSec.toFixed(1) + 's with zero reading time — reading Pete\u2019s lines adds only the time the player chooses)');
   check('story path: zero errors', B.errors.length === 0, B.errors[0]);
 
   /* --- World C: SPACE fast-forwards the paddle-out --- */
@@ -299,6 +314,7 @@ function makeWorld(THREE, gameSrc) {
   const C = makeWorld(THREE, gameSrc);
   C.pump(10);
   C.click('startBtn'); C.pump(2);
+  check('world C reaches the relocated meet', driveToMeet(C));
   C.api.advanceAction(); C.api.advanceAction(); C.api.advanceAction();
   check('in paddle-out', C.api.phase === 'paddleout', C.api.phase);
   C.pump(30); // half a second in
@@ -306,6 +322,16 @@ function makeWorld(THREE, gameSrc) {
   C.pump(3);
   check('advance during paddle-out lands in the lineup', C.api.phase === 'paddle', C.api.phase);
   check('world C: zero errors', C.errors.length === 0, C.errors[0]);
+
+  /* --- World C2: SKIP TO THE SURF still works from the relocated meet --- */
+  console.log('World C2 — skip from the relocated meet');
+  const C2 = makeWorld(THREE, gameSrc);
+  C2.pump(10);
+  C2.click('startBtn'); C2.pump(2);
+  check('world C2 reaches the relocated meet', driveToMeet(C2));
+  C2.api.skipIntro();
+  check('skipIntro from the meet lands in paddle phase', C2.api.phase === 'paddle', C2.api.phase);
+  check('world C2: zero errors', C2.errors.length === 0, C2.errors[0]);
 
   /* --- World D: the living wave + the momentum carve (wave enhancement) --- */
   console.log('World D — living wave + carve momentum');
